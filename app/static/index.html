@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>AuditLens | Review workspace</title>
+    <style>
+      :root { color-scheme: light; font-family: system-ui, sans-serif; color: #172b4d; background: #f4f7fb; }
+      body { margin: 0; }
+      header { background: #112d4e; color: white; padding: 1.4rem max(1.2rem, calc((100% - 1040px) / 2)); }
+      main { max-width: 1040px; margin: 1.5rem auto; padding: 0 1.2rem; }
+      .banner, section { background: white; border: 1px solid #dce4ef; border-radius: 10px; padding: 1.2rem; margin-bottom: 1rem; }
+      .banner { border-left: 5px solid #d98b10; }
+      h1, h2 { margin: 0 0 .7rem; }
+      p { line-height: 1.5; }
+      label { display: block; font-weight: 650; margin: .8rem 0 .3rem; }
+      input, select, button { font: inherit; padding: .6rem; }
+      button { cursor: pointer; border: 0; border-radius: 6px; background: #1769aa; color: white; }
+      button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid #f2b84b; outline-offset: 2px; }
+      pre { white-space: pre-wrap; overflow-wrap: anywhere; background: #f4f7fb; padding: 1rem; border-radius: 6px; }
+      .muted { color: #52657d; }
+      .row { display: flex; flex-wrap: wrap; gap: .7rem; align-items: end; }
+      .row > div { flex: 1; min-width: 190px; }
+      #message { min-height: 1.5em; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>AuditLens</h1>
+      <div>Application document review support · Prototype</div>
+    </header>
+    <main>
+      <div class="banner" role="note">
+        <strong>Prototype safeguards:</strong> use synthetic documents only. Authority checks are mocked.
+        Flags are not compliance findings or authenticity determinations; officers make decisions.
+        Reject decisions require simulated senior approval.
+      </div>
+      <section>
+        <h2>Analyze documents</h2>
+        <p class="muted">Upload up to 10 PDF or image files (10 MiB each). PDF text extraction is supported;
+          image OCR is not yet available. Uploads are processed in memory and not retained.</p>
+        <form id="upload-form">
+          <label for="documents">Application documents</label>
+          <input id="documents" name="files" type="file" accept=".pdf,.png,.jpg,.jpeg,.tif,.tiff,.webp" multiple required>
+          <p><button type="submit">Create review report</button></p>
+        </form>
+        <p id="message" role="status" aria-live="polite"></p>
+      </section>
+      <section>
+        <h2>Record human review</h2>
+        <p class="muted">This records a simulated officer decision only. It does not submit or approve an application.</p>
+        <form id="review-form">
+          <div class="row">
+            <div><label for="report-id">Report ID</label><input id="report-id" required></div>
+            <div><label for="officer-id">Synthetic officer ID</label><input id="officer-id" value="SYN-OFFICER-01" required></div>
+            <div><label for="decision">Decision</label><select id="decision"><option value="approve">Approve (simulated)</option><option value="request_more_information">Request more information</option><option value="reject">Reject (requires senior approval)</option></select></div>
+          </div>
+          <label><input id="senior-approval" type="checkbox"> Simulated senior approval recorded</label>
+          <p><button type="submit">Record review</button></p>
+        </form>
+      </section>
+      <section>
+        <h2>Report</h2>
+        <pre id="report" aria-label="Analysis report">No report yet.</pre>
+      </section>
+    </main>
+    <script>
+      const reportOutput = document.querySelector("#report");
+      const message = document.querySelector("#message");
+      function show(value) { reportOutput.textContent = JSON.stringify(value, null, 2); }
+
+      document.querySelector("#upload-form").addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const files = document.querySelector("#documents").files;
+        const body = new FormData();
+        for (const file of files) body.append("files", file);
+        message.textContent = "Analyzing documents…";
+        try {
+          const response = await fetch("/api/v1/analyze", { method: "POST", body });
+          const result = await response.json();
+          if (!response.ok) throw new Error(result.detail || "Analysis failed.");
+          document.querySelector("#report-id").value = result.report_id;
+          show(result);
+          message.textContent = "Report created and waiting for human review.";
+        } catch (error) {
+          message.textContent = error.message;
+        }
+      });
+
+      document.querySelector("#review-form").addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const reportId = document.querySelector("#report-id").value;
+        const body = {
+          decision: document.querySelector("#decision").value,
+          officer_id: document.querySelector("#officer-id").value,
+          senior_approval: document.querySelector("#senior-approval").checked
+        };
+        try {
+          const response = await fetch(`/api/v1/reports/${encodeURIComponent(reportId)}/review`, {
+            method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body)
+          });
+          const result = await response.json();
+          if (!response.ok) throw new Error(result.detail || "Review could not be recorded.");
+          show(result);
+          message.textContent = "Simulated human review recorded.";
+        } catch (error) {
+          message.textContent = error.message;
+        }
+      });
+    </script>
+  </body>
+</html>
