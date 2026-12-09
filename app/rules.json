@@ -1,0 +1,26 @@
+{
+  "id": "AUDITLENS-DEMO-CONSISTENCY-1.0",
+  "label": "Prototype consistency checks",
+  "basis": "Demonstration rules only. This pack is not an official AICTE Handbook or regulatory interpretation.",
+  "rules": [
+    {
+      "id": "CONSISTENCY-001",
+      "title": "Cross-document field consistency",
+      "description": "Flag differing extracted values for the same field across submitted documents.",
+      "scope": "comparison",
+      "fields": ["application_id", "institution_id", "academic_year", "faculty_count"]
+    },
+    {
+      "id": "DOCUMENT-001",
+      "title": "Repeated document checksum",
+      "description": "Flag identical uploaded file bytes for officer review.",
+      "scope": "duplicate"
+    },
+    {
+      "id": "EXTRACTION-001",
+      "title": "Text extraction unavailable",
+      "description": "Mark image-only or scanned documents as not assessed when selectable text is absent.",
+      "scope": "extraction"
+    }
+  ]
+}
