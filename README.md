@@ -36,9 +36,11 @@ The runnable code in this repository is an MVP, not the full system described by
 | Document processing | PyMuPDF extracts selectable PDF text; no OCR | Broader extraction, including OCR, with evidence linked to findings |
 | Additional stack items proposed by the SIH concept deck | React, PostgreSQL, PaddleOCR, pyHanko/OpenCV, JWT, and AES-GCM are not present in this repository | These were proposed in the deck, not verified or implemented as part of this MVP |
 
-See [the target architecture and review-flow diagrams](docs/architecture.md). They describe a proposed design and do not change the capabilities or limitations of the code in this repository.
+See [the implemented MVP diagram and separate target-design diagrams](docs/architecture.md). The target diagrams are proposals and do not change the capabilities or limitations of the code in this repository.
 
 ## Architecture
+
+The diagram below describes the **implemented MVP**; the proposed target design is documented separately in [the architecture diagrams](docs/architecture.md).
 
 ```text
 Browser dashboard / REST API
@@ -68,6 +70,20 @@ The application is a local modular monolith:
 - `app/demo.py` — creates synthetic PDF files for the walkthrough.
 
 Uploaded file bytes and report contents are processed in memory and are not saved by the app. The audit log stores event metadata, including report ID, actor identifier, event, and decision, but not document content. It is local plaintext and is not an access-controlled or production-grade audit system.
+
+## Technology stack
+
+| Layer | Technologies and role | Repository evidence |
+|---|---|---|
+| Runtime and API | Python 3.10+; FastAPI application served by Uvicorn, with Starlette as the ASGI layer | `requirements.txt`, `app/main.py` |
+| Request validation and uploads | Pydantic (a FastAPI dependency) validates the simulated review request; `python-multipart` supports multipart uploads | `requirements.txt`, `app/main.py` |
+| Document processing | PyMuPDF extracts selectable PDF text and page locations; OCR is not included | `requirements.txt`, `app/documents.py` |
+| Rules and reports | Python analysis reads a deterministic JSON demonstration rule pack and assembles reports | `app/service.py`, `app/rules.json` |
+| Browser interface | Static HTML, CSS, and JavaScript served by FastAPI; no React or frontend build system | `app/static/index.html` |
+| Runtime state and audit | Reports live in process memory; audit events append to a local JSONL file with a SHA-256 hash chain; no database is used | `app/main.py`, `app/audit.py` |
+| Tests | pytest with httpx for API tests | `requirements-dev.txt` |
+
+`requirements.txt` and `requirements-dev.txt` declare dependency version ranges; this repository does not include a dependency lockfile.
 
 ## Features and current boundaries
 

@@ -1,8 +1,33 @@
-# AuditLens target architecture
+# AuditLens architecture diagrams
 
-> **Design proposal, not current implementation.** These diagrams show the intended system concept. The repository currently contains a local prototype; see the [README](../README.md) for what is implemented and its limitations.
+These diagrams distinguish the runnable prototype from the broader project concept. See the [README](../README.md) for the technology stack, setup instructions, and feature boundaries.
 
-## System block diagram
+## Implemented MVP architecture
+
+```mermaid
+flowchart LR
+    browser["Static dashboard<br/>app/static/index.html"] -->|"Analyze or review request"| api["FastAPI routes<br/>app/main.py"]
+    client["API client"] --> api
+    api --> processor["Upload processing<br/>app/documents.py + PyMuPDF"]
+    processor --> service["Deterministic analysis<br/>app/service.py"]
+    rules[("Demo rules<br/>app/rules.json")] --> service
+    registry[("Built-in synthetic registry")] --> service
+    service --> report["Evidence-linked report<br/>awaiting human review"]
+    report --> memory[("app.state.reports<br/>process memory")]
+    memory -->|"Report response"| browser
+    api -->|"Analysis and review events"| audit["AuditLog<br/>app/audit.py"]
+    audit --> log[("Local JSONL file<br/>SHA-256 hash chain")]
+```
+
+The API reads uploaded files into memory, extracts selectable PDF text (images and textless scans are not OCR-processed), compares labeled fields, checks repeated file hashes, and performs a lookup against the built-in synthetic registry. It returns an evidence-linked report and retains that report only in process memory. Analysis and simulated review events are appended to the local audit log; the log does not store document content. The simulated review endpoint records a human decision, with a separate senior-approval flag required for `reject`.
+
+The diagram reflects the current code paths in `app/main.py`, `app/documents.py`, `app/service.py`, `app/rules.json`, `app/audit.py`, and `app/static/index.html`. There is no database, authenticated account system, OCR engine, or live AICTE integration in this implementation.
+
+## Proposed target architecture
+
+> **Design proposal, not current implementation.** The following diagrams show the intended broader system concept, not features available in this repository.
+
+### Target system block diagram
 
 ```mermaid
 flowchart LR
@@ -28,7 +53,7 @@ flowchart LR
 
 The rule catalog and rule-evaluation flow are intended to be explainable: a finding should point to the source rule and supporting document evidence, while any suggested correction remains guidance for a human reviewer. Pydantic can validate API payloads and structured data; it is not itself the regulatory rule engine.
 
-## Hierarchical review flow
+### Target hierarchical review flow
 
 ```mermaid
 flowchart TD
